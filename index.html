@@ -1,3 +1,285 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arena Rural 2.0</title>
+<style>
+body{margin:0;overflow:hidden;background:#a5cbe4}
+canvas{display:block;touch-action:none}
+#titulo{
+position:absolute;top:15px;left:15px;
+color:white;font:bold 18px Arial;
+text-shadow:2px 2px 4px black;
+pointer-events:none;
+}
+</style>
+</head>
+<body>
+<div id="titulo">ARENA RURAL 2.0</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0xa5cbe4);
+scene.fog=new THREE.Fog(0xa5cbe4,65,160);
+
+const camera=new THREE.PerspectiveCamera(
+60,innerWidth/innerHeight,0.1,250);
+
+const renderer=new THREE.WebGLRenderer({
+antialias:true
+});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.3));
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(
+0xfff4df,0x657347,2));
+
+const sun=new THREE.DirectionalLight(0xffe2b0,2);
+sun.position.set(35,50,20);
+scene.add(sun);
+
+const materials=new Map();
+function mat(c){
+if(!materials.has(c)){
+materials.set(c,new THREE.MeshLambertMaterial({color:c}));
+}
+return materials.get(c);
+}
+
+const cube=new THREE.BoxGeometry(1,1,1);
+
+function box(x,y,z,w,h,d,c){
+const m=new THREE.Mesh(cube,mat(c));
+m.position.set(x,y,z);
+m.scale.set(w,h,d);
+scene.add(m);
+return m;
+}
+
+const shadowMat=new THREE.MeshBasicMaterial({
+color:0x253321,transparent:true,
+opacity:0.19,depthWrite:false
+});
+
+function shadow(x,z,w,d){
+const m=new THREE.Mesh(
+new THREE.PlaneGeometry(w,d),shadowMat);
+m.rotation.x=-Math.PI/2;
+m.position.set(x,0.035,z);
+scene.add(m);
+}
+
+box(0,-0.3,0,100,0.6,100,0x78954a);
+box(0,0.012,0,8,0.024,90,0xb79a70);
+box(0,0.014,0,85,0.028,7,0xb79a70);
+
+function barn(x,z,w,d,c){
+const h=5;
+shadow(x+1,z+1,w+3,d+3);
+box(x,h/2,z,w,h,d,c);
+box(x,0.3,z,w+0.2,0.6,d+0.2,0x77766c);
+
+const shape=new THREE.Shape();
+shape.moveTo(-w/2-0.5,0);
+shape.lineTo(0,2.5);
+shape.lineTo(w/2+0.5,0);
+shape.closePath();
+
+const roof=new THREE.Mesh(
+new THREE.ExtrudeGeometry(shape,{
+depth:d+1,bevelEnabled:false
+}),mat(0x474d50));
+
+roof.position.set(x,h,z-d/2-0.5);
+scene.add(roof);
+
+const front=z+d/2+0.06;
+
+box(x,1.8,front,3.5,3.6,0.12,0x493225);
+box(x-1.8,1.9,front+0.1,0.16,3.8,0.12,0xd7c5a1);
+box(x+1.8,1.9,front+0.1,0.16,3.8,0.12,0xd7c5a1);
+box(x,3.75,front+0.1,3.8,0.18,0.12,0xd7c5a1);
+
+for(const side of [-1,1]){
+const wx=x+side*(w/2-1.5);
+box(wx,3.1,front,1.3,1.3,0.15,0xddd0b1);
+box(wx,3.1,front+0.1,1,1,0.12,0x526b75);
+box(wx,3.1,front+0.18,0.08,1,0.08,0xe2d6ba);
+box(wx,3.1,front+0.18,1,0.08,0.08,0xe2d6ba);
+}
+
+for(let i=-w/2+0.5;i<w/2;i+=0.8){
+box(x+i,2.5,front-0.01,0.045,4.8,0.06,0x8c4030);
+}
+
+for(let i=-d/2+1;i<d/2;i+=3){
+box(x+w/2+0.03,3,z+i,0.1,1.2,1.5,0xd7c5a1);
+box(x+w/2+0.1,3,z+i,0.1,0.9,1.2,0x526b75);
+}
+}
+
+barn(-15,-12,12,10,0xb34e39);
+barn(15,13,12,11,0xc39b68);
+barn(17,-19,9,8,0x9b4935);
+barn(-19,20,8,7,0xc3ad85);
+
+function crate(x,z,s,y=0){
+if(y===0)shadow(x,z,s+0.5,s+0.5);
+box(x,y+s/2,z,s,s,s,0xa77a43);
+
+for(const side of [-1,1]){
+box(x+side*s*0.42,y+s/2,z+s/2,0.12,s,0.1,0x664626);
+box(x,y+s/2+side*s*0.42,z+s/2,s,0.12,0.1,0x664626);
+}
+
+const brace=box(x,y+s/2,z+s/2+0.08,
+s*1.2,0.13,0.1,0x664626);
+brace.rotation.z=Math.PI/4;
+}
+
+crate(-6,8,2);
+crate(-8,8,2);
+crate(-8,8,2,2);
+crate(7,-7,2.2);
+crate(9,-7,2);
+crate(10,21,1.8);
+crate(-12,-24,2.3);
+
+function fence(x,z,count){
+for(let i=0;i<=count;i++){
+box(x+i*2.5,0.8,z,0.22,1.6,0.22,0x725338);
+}
+for(let i=0;i<count;i++){
+box(x+i*2.5+1.25,0.6,z,2.5,0.18,0.16,0x94704a);
+box(x+i*2.5+1.25,1.2,z,2.5,0.18,0.16,0x94704a);
+}
+}
+
+fence(-35,-32,12);
+fence(5,-32,12);
+fence(-35,32,12);
+fence(5,32,12);
+
+const foliage=new THREE.IcosahedronGeometry(1,1);
+const trunkGeo=new THREE.CylinderGeometry(0.18,0.3,3,6);
+
+function tree(x,z,s){
+shadow(x,z,3*s,3*s);
+
+const trunk=new THREE.Mesh(trunkGeo,mat(0x765238));
+trunk.scale.setScalar(s);
+trunk.position.set(x,1.5*s,z);
+scene.add(trunk);
+
+for(let i=0;i<3;i++){
+const leaf=new THREE.Mesh(foliage,
+mat([0x52783b,0x638c40,0x769b4b][i]));
+leaf.position.set(x+(i-1)*0.6*s,(3+i*0.7)*s,z);
+leaf.scale.set(1.8*s,1.5*s,1.7*s);
+scene.add(leaf);
+}
+}
+
+for(let i=0;i<14;i++){
+tree(-39,-35+i*5.3,0.8+(i%3)*0.2);
+tree(39,-35+i*5.3,0.8+(i%4)*0.15);
+}
+
+let seed=42;
+function random(){
+seed=(seed*16807)%2147483647;
+return seed/2147483647;
+}
+
+const grass=new THREE.InstancedMesh(
+new THREE.ConeGeometry(0.12,0.5,3),
+mat(0x567c32),600);
+
+const dummy=new THREE.Object3D();
+
+for(let i=0;i<600;i++){
+let x,z;
+do{
+x=(random()-0.5)*90;
+z=(random()-0.5)*90;
+}while(Math.abs(x)<5||Math.abs(z)<4);
+
+dummy.position.set(x,0.25,z);
+dummy.rotation.set(0,random()*6.28,0);
+dummy.scale.setScalar(0.5+random());
+dummy.updateMatrix();
+grass.setMatrixAt(i,dummy.matrix);
+}
+grass.instanceMatrix.needsUpdate=true;
+scene.add(grass);
+
+function hay(x,z){
+const m=new THREE.Mesh(
+new THREE.CylinderGeometry(0.9,0.9,1.4,12),
+mat(0xc8a451));
+m.rotation.z=Math.PI/2;
+m.position.set(x,0.9,z);
+scene.add(m);
+shadow(x,z,2,2);
+}
+
+hay(-25,8);
+hay(-27,8);
+hay(24,-7);
+hay(24,-10);
+
+let angle=0.65;
+let height=29;
+let distance=54;
+let dragging=false;
+let lastX=0,lastY=0;
+
+renderer.domElement.addEventListener('pointerdown',e=>{
+dragging=true;
+lastX=e.clientX;
+lastY=e.clientY;
+renderer.domElement.setPointerCapture(e.pointerId);
+});
+
+renderer.domElement.addEventListener('pointermove',e=>{
+if(!dragging)return;
+angle-=(e.clientX-lastX)*0.008;
+height=Math.max(8,Math.min(65,
+height+(e.clientY-lastY)*0.12));
+lastX=e.clientX;
+lastY=e.clientY;
+});
+
+renderer.domElement.addEventListener('pointerup',()=>{
+dragging=false;
+});
+
+renderer.domElement.addEventListener('pointercancel',()=>{
+dragging=false;
+});
+
+window.addEventListener('resize',()=>{
+camera.aspect=innerWidth/innerHeight;
+camera.updateProjectionMatrix();
+renderer.setSize(innerWidth,innerHeight);
+});
+
+function animate(){
+requestAnimationFrame(animate);
+camera.position.set(
+Math.sin(angle)*distance,
+height,
+Math.cos(angle)*distance
+);
+camera.lookAt(0,2,0);
+renderer.render(scene,camera);
+}
+animate();
+</script>
+</body>
+  </html>
 
 <!DOCTYPE html>
 <html lang="pt-BR">
