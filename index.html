@@ -1,1 +1,116 @@
 
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arena Rural 3D</title>
+<style>
+body { margin: 0; overflow: hidden; }
+canvas { display: block; }
+</style>
+</head>
+<body>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+
+<script>
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87ceeb);
+
+const camera = new THREE.PerspectiveCamera(
+  60, innerWidth / innerHeight, 0.1, 150
+);
+
+const renderer = new THREE.WebGLRenderer({
+  antialias: false
+});
+
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(1);
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(
+  0xffffff, 0x807050, 2
+));
+
+const sun = new THREE.DirectionalLight(0xffffff, 2);
+sun.position.set(20, 30, 10);
+scene.add(sun);
+
+function box(w, h, d, x, y, z, color) {
+  const mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(w, h, d),
+    new THREE.MeshLambertMaterial({ color })
+  );
+  mesh.position.set(x, y, z);
+  scene.add(mesh);
+  return mesh;
+}
+
+// Terreno
+box(80, 0.2, 80, 0, -0.1, 0, 0x72964b);
+
+// Caminhos
+box(10, 0.04, 65, 0, 0.03, 0, 0xc8ab79);
+box(65, 0.04, 8, 0, 0.04, 0, 0xc8ab79);
+
+// Celeiros
+function barn(x, z) {
+  box(12, 6, 10, x, 3, z, 0xb53a32);
+
+  const roof = new THREE.Mesh(
+    new THREE.CylinderGeometry(7, 7, 11, 3),
+    new THREE.MeshLambertMaterial({
+      color: 0x45634b
+    })
+  );
+
+  roof.rotation.x = Math.PI / 2;
+  roof.rotation.y = Math.PI / 2;
+  roof.position.set(x, 5.8, z);
+  scene.add(roof);
+
+  box(4, 4, 0.2, x, 2, z + 5.1, 0x573921);
+  box(0.2, 4, 0.3, x - 2, 2, z + 5.2, 0xe7dfcb);
+  box(0.2, 4, 0.3, x + 2, 2, z + 5.2, 0xe7dfcb);
+}
+
+barn(-15, -15);
+barn(15, -15);
+barn(-15, 15);
+
+// Caixas de madeira
+for (let i = 0; i < 8; i++) {
+  box(2, 2, 2, -7 + i * 2, 1, -6, 0x986435);
+}
+
+// Cercas
+for (let i = -35; i <= 35; i += 3) {
+  box(0.3, 2, 0.3, i, 1, -35, 0x795435);
+}
+
+box(70, 0.2, 0.2, 0, 0.8, -35, 0x795435);
+box(70, 0.2, 0.2, 0, 1.6, -35, 0x795435);
+
+// Câmera
+camera.position.set(35, 28, 40);
+camera.lookAt(0, 0, 0);
+
+function animate() {
+  requestAnimationFrame(animate);
+  renderer.render(scene, camera);
+}
+
+window.addEventListener("resize", () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+animate();
+</script>
+
+</body>
+</html>
+
