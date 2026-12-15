@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa Guns - Editor</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#171a20;color:white;font-family:Arial}
+header{padding:12px;background:#242832}
+button,select{padding:12px;margin:3px;border:0;border-radius:6px;background:#394454;color:white}
+#scene{height:65dvh;touch-action:none}
+#status{padding:12px}
+</style>
+</head>
+<body>
+<header>
+<h2>MAPA GUNS — Editor 3D</h2>
+<select id="map">
+<option value="0">Mapa 1 - Industrial</option>
+<option value="1">Mapa 2 - Urbano</option>
+<option value="2">Mapa 3 - Rural</option>
+</select>
+<button id="save">Salvar mapa</button>
+<button id="reset">Centralizar</button>
+</header>
+<div id="scene"></div>
+<div id="status">PvP 4 × 4 | 100 × 100 metros</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+
+const area = document.getElementById('scene');
+const selector = document.getElementById('map');
+const status = document.getElementById('status');
+
+const rules = {
+  players: 8,
+  teamSize: 4,
+  health: 1000,
+  armor: 1000,
+  duration: 270,
+  respawn: 5,
+  killPoints: 1,
+  winPoints: 3,
+  drawPoints: 0,
+  lossPoints: 0
+};
+
+const maps = [
+  {name:'Industrial',color:0x777b80},
+  {name:'Urbano',color:0x555b64},
+  {name:'Rural',color:0x527744}
+];
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9bb5ca);
+
+const camera = new THREE.PerspectiveCamera(55,1,0.1,500);
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+area.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x555555,2));
+
+const light = new THREE.DirectionalLight(0xffffff,2);
+light.position.set(30,60,20);
+scene.add(light);
+
+const terrain = new THREE.Group();
+scene.add(terrain);
+
+let angle = 0.7;
+let distance = 115;
+
+function updateCamera(){
+  camera.position.set(
+    Math.sin(angle)*distance,
+    distance*0.8,
+    Math.cos(angle)*distance
+  );
+  camera.lookAt(0,0,0);
+}
+
+function resize(){
+  renderer.setSize(area.clientWidth,area.clientHeight);
+  camera.aspect=area.clientWidth/area.clientHeight;
+  camera.updateProjectionMatrix();
+}
+
+function loadMap(){
+  while(terrain.children.length){
+    const obj=terrain.children[0];
+    terrain.remove(obj);
+    obj.geometry?.dispose();
+    if(Array.isArray(obj.material)){
+      obj.material.forEach(m=>m.dispose());
+    }else{
+      obj.material?.dispose();
+    }
+  }
+
+  const id=Number(selector.value);
+  const map=maps[id];
+
+  const ground=new THREE.Mesh(
+    new THREE.PlaneGeometry(100,100),
+    new THREE.MeshStandardMaterial({color:map.color})
+  );
+  ground.rotation.x=-Math.PI/2;
+  terrain.add(ground);
+
+  const grid=new THREE.GridHelper(100,20,0xffffff,0x888888);
+  grid.position.y=0.03;
+  terrain.add(grid);
+
+  for(let team=0;team<2;team++){
+    for(let i=0;i<4;i++){
+      const spawn=new THREE.Mesh(
+        new THREE.CylinderGeometry(1.5,1.5,0.2,16),
+        new THREE.MeshStandardMaterial({
+          color:team===0?0x2277ff:0xff3333
+        })
+      );
+      spawn.position.set(-12+i*8,0.12,team===0?-43:43);
+      terrain.add(spawn);
+    }
+  }
+
+  angle=0.7;
+  distance=115;
+
+  try{
+    const saved=JSON.parse(localStorage.getItem('mapaguns-'+id));
+    if(saved){
+      angle=saved.angle;
+      distance=saved.distance;
+    }
+  }catch(e){}
+
+  updateCamera();
+  status.textContent=map.name+' | 100 × 100 m | 8 jogadores';
+}
+
+let dragging=false;
+let lastX=0;
+
+area.addEventListener('pointerdown',e=>{
+  dragging=true;
+  lastX=e.clientX;
+  area.setPointerCapture(e.pointerId);
+});
+
+area.addEventListener('pointermove',e=>{
+  if(!dragging)return;
+  angle-=(e.clientX-lastX)*0.008;
+  lastX=e.clientX;
+  updateCamera();
+});
+
+area.addEventListener('pointerup',()=>dragging=false);
+area.addEventListener('pointercancel',()=>dragging=false);
+
+document.getElementById('save').onclick=()=>{
+  try{
+    localStorage.setItem(
+      'mapaguns-'+selector.value,
+      JSON.stringify({angle,distance,rules})
+    );
+    status.textContent='Configuração do mapa salva!';
+  }catch(e){
+    status.textContent='Não foi possível salvar.';
+  }
+};
+
+document.getElementById('reset').onclick=()=>{
+  angle=0.7;
+  distance=115;
+  updateCamera();
+};
+
+selector.onchange=loadMap;
+window.addEventListener('resize',resize);
+
+resize();
+loadMap();
+
+renderer.setAnimationLoop(()=>{
+  renderer.render(scene,camera);
+});
+</script>
+</body>
+</html>
